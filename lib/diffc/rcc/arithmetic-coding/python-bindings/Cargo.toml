@@ -9,8 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.18.3", features = ["extension-module"] }
-arithmetic-coding = { path = ".." }
-bitstream-io = "2.0.0"
+arithmetic-coding = { git = "https://github.com/danieleades/arithmetic-coding.git", rev = "a66ebf05c5d0afa27c7b1ac37c517dcea923e915" }
 thiserror = "1.0.30"
 
 [features]
