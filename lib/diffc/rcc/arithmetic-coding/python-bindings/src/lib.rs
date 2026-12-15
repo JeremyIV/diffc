@@ -1,6 +1,5 @@
-use pyo3::prelude::*;
-use arithmetic_coding::{Encoder, Decoder};
-use bitstream_io::{BigEndian, BitReader, BitWrite, BitWriter};
+use arithmetic_coding::buffer;
+use pyo3::{exceptions::PyValueError, prelude::*};
 
 mod zipf;
 use zipf::ZipfModel;
@@ -8,24 +7,16 @@ use zipf::ZipfModel;
 #[pyfunction]
 fn encode_zipf(s_values: Vec<f64>, n_values: Vec<u32>, numbers: Vec<u32>) -> PyResult<Vec<u8>> {
     let model = ZipfModel::new(s_values, n_values);
-    let mut bitwriter = BitWriter::endian(Vec::new(), BigEndian);
-    let mut encoder = Encoder::new(model, &mut bitwriter);
-
-    encoder.encode_all(numbers).map_err(|_e| PyErr::new::<pyo3::exceptions::PyValueError, _>("Encoding error"))?;
-    bitwriter.byte_align().map_err(|_e| PyErr::new::<pyo3::exceptions::PyValueError, _>("Byte alignment error"))?;
-
-    Ok(bitwriter.into_writer())
+    buffer::encode_to_vec(model, numbers).map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
 #[pyfunction]
 fn decode_zipf(s_values: Vec<f64>, n_values: Vec<u32>, encoded: Vec<u8>) -> PyResult<Vec<u32>> {
+    // Each parameter pair describes one symbol in this payload.
+    let count = n_values.len();
     let model = ZipfModel::new(s_values, n_values);
-    let bitreader = BitReader::endian(encoded.as_slice(), BigEndian);
-    let mut decoder = Decoder::new(model, bitreader);
-    
-    decoder.decode_all()
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_e| PyErr::new::<pyo3::exceptions::PyValueError, _>("Decoding error"))
+    buffer::decode_from_slice(model, &encoded, count)
+        .map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
 #[pymodule]
