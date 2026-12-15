@@ -75,7 +75,7 @@ pub struct Error(pub u32);
 
 impl Model for ZipfModel {
     type Symbol = u32;
-    type ValueError = Error;
+    type Error = Error;
     type B = u64;
 
     fn probability(&self, symbol: Option<&Self::Symbol>) -> Result<Range<Self::B>, Error> {
